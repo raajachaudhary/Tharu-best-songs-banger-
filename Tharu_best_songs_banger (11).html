@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>चटपटे Songs</title>
+<link rel="icon" type="image/jpeg" href="tharu_wallpaper.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Poppins:ital,wght@0,400;0,500;0,600;1,400&family=Yatra+One&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top:#f6c99a;
+    --sky-mid:#e88a6b;
+    --sky-bottom:#8a3f4a;
+    --cream:#f3e3c9;
+    --gold:#e0b46a;
+    --ink:#241820;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html, body{ height:100%; }
+  button{ outline:none !important; -webkit-tap-highlight-color:transparent !important; appearance:none; -webkit-appearance:none; }
+  button:focus, button:focus-visible, button:active, a:focus, a:focus-visible{ outline:none !important; }
+  .controls button, #playBtn, #prevBtn, #nextBtn{
+    outline:none !important; -webkit-tap-highlight-color:transparent !important;
+    appearance:none; -webkit-appearance:none;
+  }
+  .controls button:focus, .controls button:active,
+  #playBtn:focus, #playBtn:active,
+  #prevBtn:focus, #prevBtn:active,
+  #nextBtn:focus, #nextBtn:active{
+    outline:none !important; box-shadow:none !important; background-color:transparent;
+  }
+  .play-btn:focus, .play-btn:active{ background:#fff !important; }
+  body{
+    font-family:'Georgia','Noto Serif Devanagari',serif;
+    background:#0d0a0d;
+    overflow:hidden;
+  }
+  button, .icon-btn, .support-btn, .play-btn, .tab, .nav-item, .song-item, .playlist-toggle, .playlist-close{
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .15s cubic-bezier(.25,.1,.25,1), background .2s ease, opacity .2s ease, box-shadow .2s ease;
+    will-change:transform;
+  }
+  button:active, .icon-btn:active, .support-btn:active, .play-btn:active, .tab:active, .nav-item:active, .song-item:active, .playlist-toggle:active{
+    transform:scale(.92);
+  }
+  .playlist, .playlist-overlay, .blob, .player{ will-change:transform, opacity; }
+  #playlist{ scroll-behavior:smooth; -webkit-overflow-scrolling:touch; contain:content; }
+
+  /* GPU layer hint for all frosted-glass (backdrop-filter) surfaces — smoother blur compositing */
+  .player, .bottom-nav, .playlist, .badge, .online, .icon-btn, .support-btn, .tab, .playlist-toggle{
+    transform:translateZ(0);
+  }
+  .frame{
+    width:100vw; height:100vh;
+    position:relative;
+    background:url('tharu_wallpaper.jpg');
+    background-size:cover;
+    background-position:center;
+    display:flex;
+    overflow:hidden;
+  }
+
+  /* ===== dynamic floating blur blobs (glass backdrop) ===== */
+  .blob-layer{ position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; contain:strict; }
+  .blob{
+    position:absolute; border-radius:50%; filter:blur(36px); opacity:.5;
+    mix-blend-mode:screen; will-change:transform;
+  }
+  .blob1{ width:280px; height:280px; background:#ff5fd4; top:8%; left:12%; animation:floatBlob1 16s ease-in-out infinite; }
+  .blob2{ width:320px; height:320px; background:#5ffbff; bottom:5%; right:8%; animation:floatBlob2 20s ease-in-out infinite; }
+  .blob3{ width:220px; height:220px; background:#c8ff5f; top:40%; right:25%; animation:floatBlob3 14s ease-in-out infinite; }
+  .blob4{ width:200px; height:200px; background:#e0b46a; bottom:20%; left:30%; animation:floatBlob1 18s ease-in-out infinite reverse; }
+  @keyframes floatBlob1{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    50%{ transform:translate(40px,30px) scale(1.15); }
+  }
+  @keyframes floatBlob2{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    50%{ transform:translate(-35px,-25px) scale(1.1); }
+  }
+  @keyframes floatBlob3{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    50%{ transform:translate(25px,-35px) scale(1.2); }
+  }
+
+  /* ===== reusable glass surface ===== */
+  .glass{
+    background:rgba(255,255,255,.10);
+    backdrop-filter:blur(11px) saturate(140%);
+    -webkit-backdrop-filter:blur(11px) saturate(140%);
+    border:1px solid rgba(255,255,255,.22);
+  }
+  .credit{
+    position:absolute; bottom:14px; right:16px;
+    display:flex; align-items:center; gap:8px;
+    font-family:'Poppins',sans-serif; font-size:11.5px; font-weight:600;
+    letter-spacing:.4px; color:#000; opacity:.92;
+    z-index:5;
+  }
+  .credit a{
+    color:#000; text-decoration:none; display:flex; align-items:center; gap:5px;
+    background:rgba(0,0,0,.3); padding:5px 10px; border-radius:20px;
+  }
+  .credit a:hover{ opacity:.8; }
+  .credit svg{ width:13px; height:13px; }
+
+  /* ===== LEFT: scene ===== */
+  .scene{ position:relative; flex:1; min-width:0; }
+  .sun{
+    position:absolute; top:20%; left:14%;
+    width:64px; height:64px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fffdf5, #fbe7c6 70%);
+    box-shadow:0 0 60px 10px rgba(255,240,200,.5);
+  }
+  .skyline{ position:absolute; bottom:0; left:0; width:60%; height:34%; opacity:.5; }
+  .bld{ position:absolute; bottom:0; background:#5a2f3a; }
+  .palm{ position:absolute; left:2%; bottom:0; width:100px; height:58%; opacity:.85; filter:drop-shadow(0 10px 20px rgba(0,0,0,.3)); }
+
+  .title{
+    position:absolute; top:20%; left:50%; transform:translateX(-50%);
+    text-align:center; color:#fdf6e8; text-shadow:0 4px 18px rgba(0,0,0,.35); width:92%;
+  }
+  .title .hi{ font-size:clamp(28px,5.2vw,50px); letter-spacing:2px; font-weight:700; }
+  .title .en{ font-family:'Times New Roman',serif; font-style:italic; font-size:clamp(28px,5.2vw,50px); }
+  .sub{
+    margin-top:8px; font-family:'Yatra One', cursive; font-size:16px; letter-spacing:.5px;
+    background:linear-gradient(90deg,#ff5fd4,#ffd166,#5ffbff,#c8ff5f);
+    background-size:300% auto;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:rainbowMove 6s linear infinite;
+    filter:drop-shadow(0 2px 6px rgba(0,0,0,.35));
+  }
+  @keyframes rainbowMove{
+    0%{ background-position:0% 50%; }
+    100%{ background-position:300% 50%; }
+  }
+  .banger-tag{
+    display:inline-block; vertical-align:middle;
+    font-family:'Poppins',sans-serif; font-size:13px; font-weight:700;
+    background:linear-gradient(135deg,#ff5fd4,#e0b46a);
+    color:#241820; padding:3px 12px; border-radius:14px;
+    box-shadow:0 0 14px rgba(255,95,212,.5);
+    margin-left:6px; letter-spacing:.5px;
+  }
+
+  /* neon hero slide */
+  .neon-wrap{
+    position:absolute; top:6%; left:50%; transform:translateX(-50%);
+    z-index:4; height:34px; overflow:hidden; width:min(90%,520px);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .neon-slide{
+    position:absolute; white-space:nowrap;
+    font-family:sans-serif; font-weight:700; font-size:15px; letter-spacing:2px;
+    text-transform:uppercase;
+    opacity:0;
+    animation:neonCycle 12s infinite;
+  }
+  .neon-slide:nth-child(1){ color:#ff5fd4; text-shadow:0 0 6px #ff5fd4,0 0 16px #ff5fd4,0 0 32px #d900a3; animation-delay:0s; }
+  .neon-slide:nth-child(2){ color:#5ffbff; text-shadow:0 0 6px #5ffbff,0 0 16px #5ffbff,0 0 32px #00b3bd; animation-delay:4s; }
+  .neon-slide:nth-child(3){ color:#c8ff5f; text-shadow:0 0 6px #c8ff5f,0 0 16px #c8ff5f,0 0 32px #7bbd00; animation-delay:8s; }
+
+  @keyframes neonCycle{
+    0%{ opacity:0; transform:translateX(40px); }
+    4%{ opacity:1; transform:translateX(0); }
+    10%{ opacity:1; }
+    12%{ opacity:.4; }
+    13%{ opacity:1; }
+    30%{ opacity:1; transform:translateX(0); }
+    34%{ opacity:0; transform:translateX(-40px); }
+    100%{ opacity:0; }
+  }
+
+  .plant{ position:absolute; right:3%; bottom:2%; width:80px; height:120px; opacity:.9; }
+  /* hidden: replaced by real wallpaper photo behind the scene */
+  .sun, .skyline, .palm, .plant{ display:none; }
+
+  .topbar{
+    position:absolute; top:14px; left:16px; right:16px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:sans-serif; font-size:10.5px; color:#fff8ec;
+    gap:10px; z-index:5;
+  }
+  .badge,.online{
+    background:rgba(255,255,255,.12); backdrop-filter:blur(10px) saturate(140%);
+    -webkit-backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.22);
+    padding:5px 11px; border-radius:20px;
+    transition:background .2s, transform .2s;
+  }
+  #clock{
+    font-family:'Orbitron', sans-serif;
+    font-size:11px; font-weight:700; letter-spacing:1px;
+    color:#c8ff5f; background:rgba(10,10,10,.55);
+    padding:4px 10px; border-radius:8px;
+    border:1px solid rgba(200,255,95,.4);
+    text-shadow:0 0 6px rgba(200,255,95,.75), 0 0 12px rgba(200,255,95,.35);
+    box-shadow:inset 0 0 6px rgba(0,0,0,.5);
+  }
+  .badge:hover,.online:hover{ background:rgba(255,255,255,.2); }
+  .online{ display:flex; align-items:center; gap:5px; }
+  .dot{ width:6px; height:6px; border-radius:50%; background:#6fe07a; box-shadow:0 0 8px #6fe07a; }
+
+  .icon-cluster{
+    display:flex; align-items:center; gap:8px;
+    font-family:sans-serif;
+  }
+  .icon-btn{
+    width:30px; height:30px; border-radius:50%;
+    background:rgba(255,255,255,.12); backdrop-filter:blur(10px) saturate(140%);
+    -webkit-backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.22); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff8ec; transition:background .2s, transform .2s;
+  }
+  .icon-btn:hover{ background:rgba(255,255,255,.24); transform:translateY(-2px); }
+  .icon-btn svg{ width:15px; height:15px; }
+  .support-btn{
+    background:rgba(255,255,255,.12); backdrop-filter:blur(10px) saturate(140%);
+    -webkit-backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.22); color:#fff8ec;
+    font-size:11.5px; font-weight:600; padding:7px 14px; border-radius:20px;
+    cursor:pointer; display:flex; align-items:center; gap:6px;
+    transition:background .2s, transform .2s;
+  }
+  .support-btn:hover{ background:rgba(255,255,255,.24); transform:translateY(-2px); }
+  .support-btn svg{ width:13px; height:13px; }
+
+  /* player bar */
+  .player{
+    position:absolute; left:5%; bottom:17%; width:54%;
+    background:rgba(255,255,255,.10);
+    backdrop-filter:blur(15px) saturate(150%);
+    -webkit-backdrop-filter:blur(15px) saturate(150%);
+    border:1px solid rgba(255,255,255,.25);
+    border-radius:38px;
+    padding:8px 18px 8px 8px;
+    display:flex; align-items:center; gap:12px; color:#fff;
+    box-shadow:0 14px 34px rgba(0,0,0,.3);
+    transition:background .3s, transform .3s;
+  }
+  .player:hover{ background:rgba(255,255,255,.16); }
+  .cover{
+    width:44px; height:44px; border-radius:50%; flex-shrink:0;
+    background:linear-gradient(140deg,#6a4fb0,#2c1d55);
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
+    transition:background .4s ease, transform .3s ease;
+  }
+  .cover.pulse{ transform:scale(1.08); }
+  .meta{ flex:1; min-width:0; }
+  .meta .name, .meta .artist{ transition:opacity .25s ease; }
+  .meta.fading .name, .meta.fading .artist{ opacity:0; }
+  .meta .name{
+    font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    display:flex; align-items:center; gap:7px;
+  }
+  .badge-hi{
+    font-family:sans-serif; font-size:9px; font-weight:700; color:#fff;
+    background:rgba(255,255,255,.25); padding:1px 6px; border-radius:6px;
+  }
+  .meta .artist{ font-size:11px; opacity:.75; font-family:sans-serif; margin-top:1px; }
+  .meta .time{ font-size:9px; opacity:.6; font-family:sans-serif; margin-top:5px; letter-spacing:.4px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .seek-wrap{
+    position:relative; flex:1; height:12px; display:flex; align-items:center; cursor:pointer;
+  }
+  .seek-track{
+    position:relative; width:100%; height:3px; border-radius:3px;
+    background:rgba(255,255,255,.25); overflow:hidden;
+  }
+  .seek-fill{
+    position:absolute; left:0; top:0; height:100%; width:100%;
+    background:linear-gradient(90deg,#ff5fd4,#5ffbff);
+    border-radius:3px; transform:scaleX(0); transform-origin:left center;
+    transition:transform .2s linear; will-change:transform;
+  }
+  .seek-wrap:hover .seek-track{ height:5px; }
+  .seek-handle{
+    position:absolute; top:50%; left:0; width:9px; height:9px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.5);
+    transform:translate3d(0,-50%,0); opacity:0;
+    transition:opacity .15s, transform .2s linear; will-change:transform;
+  }
+  .seek-wrap:hover .seek-handle{ opacity:1; }
+  .track{ display:none; }
+  .controls{ display:flex; align-items:center; gap:14px; }
+  .controls button{ background:none; border:none; color:#fff; cursor:pointer; font-size:15px; opacity:.85; }
+  .play-btn{
+    width:38px; height:38px; border-radius:50%; background:#fff; color:#2b1f2e !important;
+    display:flex; align-items:center; justify-content:center; font-size:14px !important; opacity:1 !important;
+    box-shadow:0 4px 10px rgba(0,0,0,.25);
+  }
+  .play-btn.loading{
+    animation:playPulse 1s ease-in-out infinite;
+  }
+  @keyframes playPulse{
+    0%,100%{ opacity:1 !important; box-shadow:0 4px 10px rgba(0,0,0,.25); }
+    50%{ opacity:.55 !important; box-shadow:0 4px 16px rgba(255,255,255,.35); }
+  }
+  .vol{ display:none; }
+  .vol-ctrl{
+    display:flex; align-items:center; gap:6px; margin-left:6px;
+    color:#fff; opacity:.85; flex-shrink:0;
+  }
+  .vol-ctrl input[type="range"]{
+    -webkit-appearance:none; appearance:none;
+    width:60px; height:3px; border-radius:3px;
+    background:rgba(255,255,255,.35); outline:none; cursor:pointer;
+  }
+  .vol-ctrl input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:11px; height:11px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); cursor:pointer;
+  }
+  .vol-ctrl input[type="range"]::-moz-range-thumb{
+    width:11px; height:11px; border-radius:50%; border:none;
+    background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); cursor:pointer;
+  }
+
+  /* ===== volume popover on the topbar mute/unmute icon ===== */
+  .vol-popover-wrap{ position:relative; }
+  .vol-popover{
+    position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%) translateY(-6px);
+    width:34px; height:110px; border-radius:18px;
+    display:flex; align-items:center; justify-content:center;
+    padding:12px 0; z-index:20;
+    opacity:0; pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease;
+  }
+  .vol-popover.open{ opacity:1; pointer-events:auto; transform:translateX(-50%) translateY(0); }
+  .vol-popover input[type="range"]{
+    -webkit-appearance:none; appearance:none;
+    writing-mode:vertical-lr; direction:rtl;
+    width:4px; height:86px; border-radius:3px;
+    background:rgba(255,255,255,.35); outline:none; cursor:pointer;
+  }
+  .vol-popover input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:13px; height:13px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); cursor:pointer;
+  }
+  .vol-popover input[type="range"]::-moz-range-thumb{
+    width:13px; height:13px; border-radius:50%; border:none;
+    background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); cursor:pointer;
+  }
+
+  /* ===== LEFT: scene ===== */
+  .scene{ position:relative; flex:1; min-width:0; width:100%; }
+  .frame{ position:relative; }
+
+  .playlist-overlay{
+    position:absolute; inset:0; background:rgba(0,0,0,0);
+    backdrop-filter:blur(0px); z-index:8;
+    opacity:0; pointer-events:none;
+    transition:opacity .5s cubic-bezier(.25,.1,.25,1), backdrop-filter .5s ease;
+  }
+  .playlist-overlay.open{
+    opacity:1; pointer-events:auto;
+    background:rgba(10,5,10,.45); backdrop-filter:blur(3px);
+  }
+
+  /* ===== RIGHT: playlist panel (overlay) ===== */
+  .playlist{
+    position:absolute; top:0; right:0; height:100%;
+    width:280px; flex-shrink:0;
+    background:rgba(24,15,22,.45);
+    backdrop-filter:blur(16px) saturate(150%);
+    -webkit-backdrop-filter:blur(16px) saturate(150%);
+    padding:18px 14px; color:var(--cream); font-family:sans-serif;
+    display:flex; flex-direction:column; gap:10px; overflow-y:auto;
+    transform:translateX(100%); opacity:0;
+    transition:transform .5s cubic-bezier(.25,.1,.25,1), opacity .4s ease;
+    z-index:9;
+    border-left:1px solid rgba(255,95,212,.25);
+    box-shadow:-10px 0 40px rgba(0,0,0,.5), -2px 0 18px rgba(255,95,212,.15);
+  }
+  .playlist.open{ transform:translateX(0); opacity:1; }
+
+  .playlist-toggle{
+    position:relative; z-index:6;
+    background:rgba(255,255,255,.12); backdrop-filter:blur(10px) saturate(150%);
+    -webkit-backdrop-filter:blur(10px) saturate(150%);
+    border:1px solid rgba(255,255,255,.22); color:#fff8ec;
+    font-family:sans-serif; font-size:11.5px; font-weight:600;
+    padding:7px 14px; border-radius:20px; cursor:pointer;
+    display:flex; align-items:center; gap:6px;
+    transition:background .2s, transform .2s; will-change:transform;
+  }
+  .playlist-toggle:hover{ background:rgba(255,255,255,.24); transform:translateY(-2px); }
+  .playlist-toggle svg{ width:13px; height:13px; color:#fff8ec; }
+
+  .playlist-close{
+    background:none; border:none; color:var(--cream); font-size:18px;
+    cursor:pointer; opacity:.7; margin-left:auto;
+  }
+  .playlist-head{ display:flex; align-items:center; }
+  .playlist h3{
+    font-family:'Baloo 2', sans-serif; font-size:17px; font-weight:800;
+    margin-bottom:2px; letter-spacing:.3px;
+    background:linear-gradient(90deg,#ff5fd4,#e0b46a 50%,#5ffbff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 10px rgba(255,95,212,.35));
+  }
+  .tabs{ display:flex; gap:5px; margin-bottom:6px; flex-wrap:wrap; }
+  .tab{
+    background:rgba(255,255,255,.08); backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.14);
+    color:var(--cream);
+    font-family:'Poppins',sans-serif; font-size:9.5px; font-weight:500; padding:5px 11px; border-radius:14px;
+    cursor:pointer; opacity:.7; transition:all .15s; letter-spacing:.4px;
+  }
+  .tab.active{ background:linear-gradient(135deg,#ff5fd4,#5ffbff); color:#1a1219; opacity:1; font-weight:700; box-shadow:0 0 12px rgba(255,95,212,.5); }
+  .tab:hover{ opacity:1; }
+
+  /* ===== bottom navigation ===== */
+  .bottom-nav{
+    position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
+    z-index:7; display:flex; align-items:center; gap:4px;
+    background:rgba(255,255,255,.10); backdrop-filter:blur(13px) saturate(150%);
+    -webkit-backdrop-filter:blur(13px) saturate(150%);
+    border:1px solid rgba(255,255,255,.2);
+    border-radius:30px; padding:6px; box-shadow:0 10px 30px rgba(0,0,0,.4);
+    transition:background .3s;
+  }
+  .bottom-nav:hover{ background:rgba(255,255,255,.16); }
+  .nav-item{
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:none; cursor:pointer; color:#cbb8c4;
+    font-family:sans-serif; font-size:9px; padding:7px 14px; border-radius:22px;
+    transition:all .2s;
+  }
+  .nav-item svg{ width:17px; height:17px; }
+  .nav-item.active{
+    color:#1a1219; background:linear-gradient(135deg,#ff5fd4,#5ffbff);
+    box-shadow:0 0 14px rgba(255,95,212,.55);
+    font-weight:700;
+  }
+  .nav-item:hover:not(.active){ color:#fff; }
+  .song-item{
+    display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px;
+    cursor:pointer; transition:all .2s;
+  }
+  .song-item:hover{ background:rgba(255,255,255,.09); backdrop-filter:blur(8px); transform:translateX(2px); }
+  .song-item.active{
+    background:linear-gradient(90deg, rgba(255,95,212,.16), rgba(95,251,255,.1));
+    backdrop-filter:blur(8px);
+    box-shadow:inset 0 0 0 1px rgba(255,95,212,.3);
+  }
+  .song-thumb{ width:34px; height:34px; border-radius:9px; flex-shrink:0; box-shadow:0 3px 8px rgba(0,0,0,.3); }
+  .song-info .n{
+    font-family:'Poppins',sans-serif; font-size:11.5px; font-weight:600; letter-spacing:.15px; color:#fff;
+  }
+  .song-item.active .song-info .n{
+    background:linear-gradient(90deg,#ff8fe0,#5ffbff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .song-info .a{ font-family:'Poppins',sans-serif; font-size:8.8px; font-style:italic; opacity:.6; margin-top:1px; }
+  .song-item .eq{ margin-left:auto; display:none; gap:2px; align-items:flex-end; height:14px; }
+  .song-item.active .eq{ display:flex; }
+  .eq span{ width:2.5px; height:13px; background:#5ffbff; border-radius:1px; transform-origin:bottom; transform:scaleY(.25); animation:bounce 0.8s infinite ease-in-out; will-change:transform; }
+  .eq span:nth-child(1){ animation-delay:0s; }
+  .eq span:nth-child(2){ animation-delay:.2s; }
+  .eq span:nth-child(3){ animation-delay:.4s; }
+  @keyframes bounce{ 0%,100%{ transform:scaleY(.25); } 50%{ transform:scaleY(1); } }
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <div class="blob-layer">
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+    <div class="blob blob3"></div>
+    <div class="blob blob4"></div>
+  </div>
+  <div class="scene">
+    <div class="sun"></div>
+
+    <svg class="palm" viewBox="0 0 100 200" xmlns="http://www.w3.org/2000/svg">
+      <rect x="46" y="60" width="6" height="140" fill="#3a1f26"/>
+      <g fill="#3a1f26">
+        <path d="M49 60 C 20 40, 0 45, -5 30 C 20 35, 40 45, 49 60 Z"/>
+        <path d="M49 60 C 80 40, 100 45, 105 30 C 80 35, 60 45, 49 60 Z"/>
+        <path d="M49 60 C 30 30, 15 10, 20 -5 C 40 15, 48 40, 49 60 Z"/>
+        <path d="M49 60 C 68 30, 83 10, 78 -5 C 58 15, 50 40, 49 60 Z"/>
+        <path d="M49 60 C 44 25, 46 5, 40 -10 C 52 5, 52 35, 49 60 Z"/>
+      </g>
+    </svg>
+
+    <div class="skyline">
+      <div class="bld" style="left:0; width:40px; height:60%;"></div>
+      <div class="bld" style="left:40px; width:30px; height:40%;"></div>
+      <div class="bld" style="left:70px; width:50px; height:75%;"></div>
+      <div class="bld" style="left:120px; width:35px; height:50%;"></div>
+      <div class="bld" style="left:155px; width:45px; height:65%;"></div>
+    </div>
+
+    <div class="topbar">
+      <div class="badge" id="clock">11:13 AM</div>
+      <div class="icon-cluster">
+        <div class="vol-popover-wrap" id="volPopoverWrap">
+          <button class="icon-btn" id="muteBtn" title="Volume">
+            <svg viewBox="0 0 24 24" fill="currentColor" id="volIcon"><path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16.5 12a4.5 4.5 0 0 0-2.5-4.03v8.06A4.5 4.5 0 0 0 16.5 12z"/></svg>
+          </button>
+          <div class="vol-popover glass" id="volPopover">
+            <input type="range" id="volSlider" min="0" max="100" value="100" step="1" orient="vertical">
+          </div>
+        </div>
+        <a class="icon-btn" href="https://www.instagram.com/rajachaudhrii65?igsh=NTN6eGNwMTJ3NGc1&igsi=NTN6eGNwMTJ3NGc1" target="_blank" rel="noopener" title="Instagram">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.9.07 1.2.06 2 .25 2.5.42.6.24 1 .5 1.5 1 .4.4.7.9 1 1.5.2.5.4 1.3.4 2.5.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.06 1.2-.25 2-.42 2.5-.24.6-.5 1-1 1.5-.4.4-.9.7-1.5 1-.5.2-1.3.4-2.5.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.06-2-.25-2.5-.42-.6-.24-1-.5-1.5-1-.4-.4-.7-.9-1-1.5-.2-.5-.4-1.3-.4-2.5C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.06-1.2.25-2 .42-2.5.24-.6.5-1 1-1.5.4-.4.9-.7 1.5-1 .5-.2 1.3-.4 2.5-.4C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.15 0-3.52 0-4.76.07-1 .05-1.55.22-1.9.36-.48.19-.82.41-1.18.77-.36.36-.58.7-.77 1.18-.14.35-.31.9-.36 1.9C3 9.28 3 9.65 3 12s0 2.72.07 3.96c.05 1 .22 1.55.36 1.9.19.48.41.82.77 1.18.36.36.7.58 1.18.77.35.14.9.31 1.9.36 1.24.06 1.6.07 4.76.07s3.52 0 4.76-.07c1-.05 1.55-.22 1.9-.36.48-.19.82-.41 1.18-.77.36-.36.58-.7.77-1.18.14-.35.31-.9.36-1.9.06-1.24.07-1.6.07-3.96s0-2.72-.07-3.96c-.05-1-.22-1.55-.36-1.9a3.2 3.2 0 0 0-.77-1.18 3.2 3.2 0 0 0-1.18-.77c-.35-.14-.9-.31-1.9-.36C15.52 4 15.15 4 12 4zm0 3.1a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8zm0 1.8a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2zm5.1-2a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3z"/></svg>
+        </a>
+        <button class="support-btn" id="supportBtn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.7-4.35-9.3-8.2C.8 9.9 1.6 6.2 4.7 4.9c2-.85 4.15-.2 5.3 1.4.4.55.9.55 1.3 0 1.15-1.6 3.3-2.25 5.3-1.4 3.1 1.3 3.9 5 2 7.9C18.7 16.65 12 21 12 21z"/></svg>
+          Support Us
+        </button>
+        <button class="playlist-toggle" id="playlistToggle">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z"/></svg>
+          Playlist
+        </button>
+        <button class="icon-btn" id="fsBtn" title="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="online"><span class="dot"></span> 818 people online</div>
+    </div>
+
+    <div class="neon-wrap">
+      <div class="neon-slide">✦ Non-Stop Vibes ✦</div>
+      <div class="neon-slide">आपका अपना अड्डा</div>
+      <div class="neon-slide">Chill · Repeat · Enjoy</div>
+    </div>
+
+    <div class="title">
+      <div><span class="hi">थारू</span> <span class="en">Songs</span> <span class="banger-tag">Banger 🔥</span></div>
+      <div class="sub">स्वागत छ Tharu Songs Banger मा 🎶</div>
+    </div>
+
+    <div class="credit">
+      <span style="background:rgba(255,255,255,.35); backdrop-filter:blur(8px) saturate(140%); -webkit-backdrop-filter:blur(8px) saturate(140%); border:1px solid rgba(224,180,106,.6); padding:6px 14px; border-radius:20px; box-shadow:0 2px 10px rgba(0,0,0,.15);">Created by <b>Raja Chaudhary</b></span>
+    </div>
+
+    <svg class="plant" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="110" width="40" height="35" rx="4" fill="#5a3a2a"/>
+      <path d="M50 115 C 20 100, 15 60, 30 30 C 35 70, 45 95, 50 115 Z" fill="#2f5233"/>
+      <path d="M50 115 C 80 100, 85 60, 70 30 C 65 70, 55 95, 50 115 Z" fill="#3a6640"/>
+      <path d="M50 115 C 40 80, 45 40, 50 10 C 55 40, 60 80, 50 115 Z" fill="#4a7a4f"/>
+    </svg>
+
+    <div class="player">
+      <div class="cover" id="cover"></div>
+      <div class="meta">
+        <div class="name"><span id="pname">Chai pe Charcha</span><span class="badge-hi">HI</span></div>
+        <div class="artist" id="partist">Lofi Basement</div>
+        <div class="time">
+          <span id="curTime">0:00</span>
+          <div class="seek-wrap" id="seekWrap">
+            <div class="seek-track"><div class="seek-fill" id="seekFill"></div></div>
+            <div class="seek-handle" id="seekHandle"></div>
+          </div>
+          <span id="durTime">0:00</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="prevBtn">⏮</button>
+        <button class="play-btn loading" id="playBtn">▶</button>
+        <button id="nextBtn">⏭</button>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item active" data-nav="home">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
+        Home
+      </button>
+      <button class="nav-item" data-nav="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Search
+      </button>
+      <button class="nav-item" data-nav="playlist">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z"/></svg>
+        Playlist
+      </button>
+      <button class="nav-item" data-nav="fav">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.7-4.35-9.3-8.2C.8 9.9 1.6 6.2 4.7 4.9c2-.85 4.15-.2 5.3 1.4.4.55.9.55 1.3 0 1.15-1.6 3.3-2.25 5.3-1.4 3.1 1.3 3.9 5 2 7.9C18.7 16.65 12 21 12 21z"/></svg>
+        Favorite
+      </button>
+    </div>
+
+    <div class="playlist-overlay" id="playlistOverlay"></div>
+  </div>
+
+  <div class="playlist" id="playlistPanel">
+    <div class="playlist-head">
+      <h3>Playlist</h3>
+      <button class="playlist-close" id="playlistClose">✕</button>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div id="playlist"></div>
+  </div>
+
+  <div id="ytPlayer" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;"></div>
+  <audio id="localAudio" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" preload="metadata"></audio>
+</div>
+
+<script>
+  // ---- playlist data, grouped by category ----
+  // audio plays through YouTube's official embedded player (legal — no files are hosted/redistributed here)
+  const categories = {
+    "Hindi Songs": [
+      { name:"Kesariya",       artist:"Arijit Singh · Brahmāstra", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"g6fnFALEseI" },
+      { name:"Apna Bana Le",   artist:"Arijit Singh · Bhediya",    grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"oxoHDrL5_Rc" },
+      { name:"Tauba Tauba",    artist:"Karan Aujla · Bad Newz",    grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"w4JO0Xc_Eas" },
+      { name:"Besharam Rang",  artist:"Vishal-Shekhar, Shilpa Rao, Caralisa Monteiro · Pathaan", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"huxhqphtDrM" },
+      { name:"Chaleya",        artist:"Arijit Singh & Shilpa Rao · Jawan", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"LHEU3tE_biU" },
+      { name:"Heeriye",        artist:"Jasleen Royal ft. Arijit Singh", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"RLzC55ai0eo" },
+      { name:"Manike",         artist:"Yohani, Jubin Nautiyal & Surya Ragunaathan · Thank God", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"A-GnK0DG1FU" },
+    ],
+    "Chatpate Songs": [
+      { name:"Fevicol Se",     artist:"Mamta Sharma & Wajid",  grad:"linear-gradient(140deg,#6a4fb0,#2c1d55)", yt:"zE7Pwgl6sLA" },
+      { name:"Kala Chashma",   artist:"Badshah, Neha Kakkar & Amar Arshi · Baar Baar Dekho", grad:"linear-gradient(140deg,#4f5eb0,#1d2455)", yt:"4WRJHbL4dAk" },
+      { name:"Munni Badnaam Hui", artist:"Mamta Sharma & Aishwarya Nigam · Dabangg", grad:"linear-gradient(140deg,#b04f4f,#551d1d)", yt:"vJV_WSPlK6Q" },
+      { name:"Sheila Ki Jawani", artist:"Sunidhi Chauhan & Vishal Dadlani · Tees Maar Khan", grad:"linear-gradient(140deg,#b0824f,#55341d)", yt:"ZTmF2v59CtI" },
+      { name:"Chikni Chameli", artist:"Shreya Ghoshal · Agneepath", grad:"linear-gradient(140deg,#9e4fb0,#3f1d55)", yt:"KH8TpOLROOQ" },
+      { name:"Genda Phool",    artist:"Badshah & Payal Dev",   grad:"linear-gradient(140deg,#e0a04f,#6b4a12)", yt:"SD4Z8dlZPd8" },
+      { name:"Dilbar",         artist:"Neha Kakkar, Dhvani Bhanushali & Ikka · Satyameva Jayate", grad:"linear-gradient(140deg,#b04f7a,#551d3a)", yt:"TRa9IMvccjg" },
+    ],
+    "Tharu Songs": [
+      { name:"New Tharu Dj Song",   artist:"Annu Chaudhary · Dj Arjun Babu", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"ZOEKICKf-4c" },
+      { name:"Tharu Love Dj Song",  artist:"Annu Chaudhary",                 grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"2YDcQefJexg" },
+      { name:"Dil Dhadke Mor",      artist:"Annu Chaudhary",                 grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"MKb2bH2gqwA" },
+      { name:"Panchhi Deewana",     artist:"RK Tharu & Annu Chaudhary",      grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"voF2zbZoSik" },
+      { name:"Chahanchhu",          artist:"Annu Chaudhary",                 grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"6vsU7DxSxLs" },
+      { name:"Are O Kanha",         artist:"RK Tharu & Annu Chaudhary",      grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"0MTjLEleKg8" },
+      { name:"Ehe Manwa Me Ho Gori",artist:"RK Tharu & Annu Chaudhary",      grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"lGGtE-XmN0I" },
+      { name:"Chahanchhu 5 (Tharu Version)", artist:"Annu Chaudhary",        grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"MlgpDGiv1yc" },
+      { name:"Dil Bimar Huil",      artist:"RK Tharu & Annu Chaudhary",      grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"YoLE4fX2R2U" },
+      { name:"Suno Sajani",         artist:"Umesh Muskan & Annu Chaudhary",  grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"ahdOigULpy8" },
+      { name:"Tuhar Lag (Mahutya Geet)", artist:"Sonu Qushmi & RD Chaudhary", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"iixZ2Uh9CGk" },
+      { name:"Tharu Battle",        artist:"Raj Kusmy & Preeti Ale",         grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"pEHPFFBeSvU" },
+      { name:"E Sundar Basti",      artist:"Samiksha Chaudhary & Hari Tharu",grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"vxhVFdQ9At4" },
+    ],
+    "Tharu 200+ (Fill IDs)": [
+      { name:"Banjau Na More Sajan", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Dil Ke Dhakkan", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"I Miss You Mahin Kahona", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Gau Ghumni", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Yo Tharuni Dekhinchhe Hironi", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Jalidar More Choliya", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"O Hoi Chhamma", artist:"Various Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Ullar Ullar Nachona", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Sanan Sanan Hoye Re Jiyara", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Paradesiya Sajana", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Jogni Re", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Dil Kahe Harbaar", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Din Gin Gin", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Na Din Dhale Na Raat Dhale", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Bindiya Bolaya Sajana", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"O Sajan", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Kamariya Bawoi Babal", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Genda Phoola Tharu Version", artist:"Various Artists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Sunona More Man Ke Batiya", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"O Sajan-2", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Bahar Bane", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Mannat", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Aau Gori Balha Jhule", artist:"Various Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Khoju Mai Charuor", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Man Lagena Aab Bin Tuhar", artist:"Various Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Jhumra Folk Song", artist:"Folk Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Mor Dhani", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Naina Nihare", artist:"Various Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Baithakku Folk Song", artist:"Folk Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Ram Baniwas", artist:"Folk Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Sakhiyai Ho", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Dil Ke Raj Kumari", artist:"Various Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"E Dil Pukare", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Najar Milauni 2.0", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Tuhar Bin", artist:"Various Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Sajan Mor", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Chhan Chhan Chhanachhan", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Sajan Mor 2", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Paau Ke Payal", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Dil Bimar Huil", artist:"Various Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Choli Chhot", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Yeh Ho Sajan", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Andhariya Raatme", artist:"Various Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Pahadiko Keti Tira Dhyan", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Bichhural Kaising Ho", artist:"Various Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Lasakata Lehenga Jo Sohe", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Kaune Fula Dhani Seja Lagawoi", artist:"Various Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"More Madhuri Ho Banwa", artist:"Various Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Chhoyo Naahi Bahiya Piya", artist:"Various Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Ye Mahi Mahi Rawan Ati Dur", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Maghi Ke Jhor", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Tharu Maghautaa Geet", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Sakhiya Naach Song", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Cham Cham Baaje Payaliya", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Mor Pirati Ke Dhun", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Phul Kumari Tharu Song", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Barka Naach Traditional Geet", artist:"Anju Kushmi", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Hurdungwa Folk Melody", artist:"Cultural Groups", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Dinnachuwa Folk Song", artist:"Cultural Groups", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Tharu Barmasa Geet", artist:"Traditional Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Laali Laali Tikuli Par Sohe Jhulaniya", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Are Fanuna Mahina Bahe Faguni Bayale", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Ari He Sura Hura Bahe Purawoiya", artist:"Various Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Mangala Haat Mey", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Dil Hamar Chorya Ke", artist:"Various Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Aaju Dekhni Sapna Mey", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Aakhi Se Tap Tap Dharkaxi Lor", artist:"Various Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Hey Gey Sun Miss Tharni", artist:"Various Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Tahi Hamar Jiwan", artist:"Various Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Mat Mat K Jexai Kate", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Jiwu Morwo Tore Sange", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Gau Me Dekhnu Galiyare Me Dekhnu", artist:"Various Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Lehenga Lagake Tu Oharlo Kariya Gatiya", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Nuk Nuk Herna Chhaili Tharu", artist:"Anu Chaudhary", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Kacha Kach Mare Najariya", artist:"Various Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Sali Ho Barko Chhayale", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Jin Jau Tu Risake Tharu", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Dil Leke Morik Dur Jaito Tu", artist:"Various Artists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Maan Lenu Saathi Tuhin", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Sano Chhoda Diyo Maya", artist:"Various Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Kanchi Tu Mor Jiwan", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Sola Sringar Tharu Song", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Resham Phiri Re Tharu Remix", artist:"DJ / Various", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Lahanga Me Jhumka", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Tharu Biraha Geet", artist:"Folk Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Chokra Naach Song", artist:"Folk Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Latthi Naach Rhythm Song", artist:"Folk Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Mungrahwa Dance Song", artist:"Folk Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Jharra Tharu Geet", artist:"Folk Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Kathghori Tharu Geet", artist:"Folk Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Aam Ke Gachhiya", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Maya Ke Dori", artist:"Various Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Pyari Tharni", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Chhailachhabila Tharu", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Mor Dil Ke Baati", artist:"Various Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Maya Lagaile Gori", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Hamar Tharuhat", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Sonapuri Tharu Geet", artist:"Various Artists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Bardiya Ke Maati", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Dangiya Tharu Boli", artist:"Various Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Morangia Sajanwa", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Purbiya Tharni", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Morang Ke Maati", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Chala Morangia Bajar", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Biratnagar Ke Bajar Me", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Sunsari Ke Chhaila", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Jhapa Ke Thari Gori", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Morangia Jhumra Geet", artist:"Purbeli Folk Groups", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Koshi Par Ke Sajna", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Moranghat Ke Mela", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Purbiya Tharu Culture Mashup", artist:"Various Purbeli Singers", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Morangiya Dhamaka", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Sakhiya Purbi Geet", artist:"Purbeli Folk Groups", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Morangiya Chholiya", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Morang Ke Tharuhat", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Purbia Pyari Gori", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Morangia Nach Geet", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Sunsari Ke Tharniya", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Koshi Dhap Song", artist:"Purbeli Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Morangia Lok Virasat", artist:"Purbeli Folk Elders", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Tuhin Khojoi Mor Nayan", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Chali Aao Sakhi Ri", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Sajanva Re Mor", artist:"Various Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Sune Sune Laage Rasta", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Tor Bina Na Chain", artist:"Various Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Chunariya Ud Jaye", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Palki Me Aao Sajani", artist:"Various Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Jiyara Bechain Ba", artist:"Various Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Prema Ke Rang", artist:"Various Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Balamua Re Tori Batiyan", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Gori Tor Gaal Gulabi", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Methane Lagoi Tor Boli", artist:"Various Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Phaguna Ke Umang", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Holiya Me Rang Rasaal", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Maghi Ke Dhamaka", artist:"Various Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Jhumka Gira Re Tharuhat Me", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Paghal Banawle Tori Suratiya", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Mor Pyari Goriya", artist:"Various Artists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Maya Baithe Dil Me", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Sajni Re Sajni", artist:"Various Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Tharu Cultural Dhamaka", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Ranimohani Geet", artist:"Folk Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Kailali Ke Rasiya", artist:"Kailali Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Kanchanpur Ke Chhaila", artist:"Kanchanpur Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Surkhet Ke Tharni", artist:"Surkhet Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Banke Bardiya Lok Geet", artist:"Bardiya Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Nepalganj Ke Bajar Me", artist:"Various Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Jhumra Taal", artist:"Folk Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Sakhiya Majira Dhun", artist:"Cultural Musicians", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Madal Ke Thap", artist:"Cultural Musicians", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Basuriya Bajawo Sajan", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Prema Ke Bandhan", artist:"Various Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Sunder Goriya", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Piya Millan Ke Rati", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Chanda Jaisan Mukhra", artist:"Various Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Pardesi Balam", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Har Saal Maghi Aaye", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Tharu Basha Abhiman", artist:"Cultural Activists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Mor Gaon Ke Shobha", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Chhote Muthe Goriya", artist:"Various Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Bindiya Chamke Re", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Churiya Bajayi Re", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Gori Ke Kangana", artist:"Various Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Dil Me Basaile Tuhin", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Rasiya Sajanwa", artist:"Various Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Man Baware Baware", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Aaju Ke Raat Maghi", artist:"Various Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Tharu Virasat", artist:"Folk Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Sajna Hamar Tu", artist:"Various Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Mor Sange Naach", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Rani Sugandha Tharu Geet", artist:"Folk Elders", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Sorathi Tharu Lok Naach", artist:"Folk Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Maina Pyari", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Chhota Re Dilwa", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Sun Re Morel Balam", artist:"Various Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Mor Gaon Me Phool Phulal", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Piyari Saree", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Tharu Dhewo Song", artist:"Folk Artists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Jhamke Phuli", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Mor Aanchal Me Chhaya", artist:"Various Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Gauri Ke Sringar", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Dil Hai Tharu", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Mor Pardesi Raja", artist:"Various Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Kahva Gale Re Sajana", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Suti Suti Sapna", artist:"Various Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Tor Akhiya Me Kaadu", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Machhari Marai Chala", artist:"Folk Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Khetva Me Kamariya", artist:"Folk Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Maghe Sankranti Special Tharu", artist:"Various Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Jhori Bharl Maya", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+      { name:"Dil Ke Dhadkan Tharu Remix", artist:"DJ Artists", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"" },
+      { name:"Tharuni Heroine", artist:"Various Artists", grad:"linear-gradient(140deg,#5e4f9e,#28185a)", yt:"" },
+      { name:"Maya Ke Mith Batiya", artist:"Various Artists", grad:"linear-gradient(140deg,#4fa080,#1d503a)", yt:"" },
+      { name:"Chameli Ke Phool", artist:"Various Artists", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"" },
+      { name:"Hamar Pyara Tharuhat", artist:"Various Artists", grad:"linear-gradient(140deg,#8f4fb0,#3a1d55)", yt:"" },
+      { name:"Sajan Aao Mor Paas", artist:"Various Artists", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"" },
+      { name:"Aakhia Ke Kajal", artist:"Various Artists", grad:"linear-gradient(140deg,#b08f4f,#553a1d)", yt:"" },
+      { name:"Goria Tor Muskan", artist:"Various Artists", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"" },
+      { name:"Tharu Beat Club Remix", artist:"DJ Artists", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"" },
+      { name:"Dholak Aur Madal", artist:"Folk Artists", grad:"linear-gradient(140deg,#4fb0a4,#124d55)", yt:"" },
+      { name:"Jhumka Wali Goriya", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"" },
+      { name:"Gori Tu Mor Sapna", artist:"Various Artists", grad:"linear-gradient(140deg,#2f8f7a,#12433a)", yt:"" },
+      { name:"Phaguna Ke Mela", artist:"Various Artists", grad:"linear-gradient(140deg,#6a9e4f,#334f1d)", yt:"" },
+      { name:"Maghi Dhamaka 2080/2081", artist:"Various Artists", grad:"linear-gradient(140deg,#3f9e8a,#1d5545)", yt:"" },
+      { name:"Mor Pyari Tharuni", artist:"Various Artists", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"" },
+      { name:"Dil Dedhni Tuhin", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e8f,#1d5550)", yt:"" },
+      { name:"Mor Man Ke Raja", artist:"Various Artists", grad:"linear-gradient(140deg,#3f8f6a,#1a4530)", yt:"" },
+      { name:"Sonwa Ke Kahra", artist:"Folk Artists", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"" },
+      { name:"Prema Ke Jhula", artist:"Various Artists", grad:"linear-gradient(140deg,#5e8f4f,#2a451d)", yt:"" },
+      { name:"Sajanwa Ke Yad Me", artist:"Various Artists", grad:"linear-gradient(140deg,#4f9e5e,#1d5528)", yt:"" },
+    ],
+    "Bhojpuri Songs": [
+      { name:"Ek Pis Maal",        artist:"Pawan Singh & Shivani Singh",  grad:"linear-gradient(140deg,#c98a3e,#5c3a12)", yt:"Y1Qdnbbz56M" },
+      { name:"Lahanga Se Mahanga", artist:"Pawan Singh & Shivani Singh",  grad:"linear-gradient(140deg,#d9663f,#6b1f12)", yt:"ahc8zhtzQSk" },
+      { name:"Thumka Thumka",      artist:"Khesari Lal Yadav",            grad:"linear-gradient(140deg,#e0a04f,#6b4a12)", yt:"AATSVjgB4pA" },
+      { name:"Devra Nihare",       artist:"Pawan Singh & Neelam Giri",    grad:"linear-gradient(140deg,#cc7a3a,#5c2a12)", yt:"4EL-SO5S2TY" },
+      { name:"Sitalahari",         artist:"Khesari Lal Yadav & Neha Raj", grad:"linear-gradient(140deg,#c9603e,#5c2412)", yt:"_jWr0q4ytUk" },
+      { name:"Mara Tiya Line",     artist:"Khesari Lal Yadav & Shilpi Raj", grad:"linear-gradient(140deg,#d97a4f,#6b2e1d)", yt:"R-IVsby0ntU" },
+      { name:"Sarso Ke Telwa",     artist:"Khesari Lal Yadav, Shilpi Raj & Akanksha Puri", grad:"linear-gradient(140deg,#cc8a4f,#5c3a1d)", yt:"8dtEEGV6HFk" },
+      { name:"Kamariya Dole",      artist:"Neelkamal Singh & Shilpi Raj", grad:"linear-gradient(140deg,#d9884f,#6b381d)", yt:"njgv0ckmyTQ" },
+      { name:"Kamariya Se Jhatka", artist:"Neelkamal Singh ft. Raksha Gupta", grad:"linear-gradient(140deg,#c9744f,#5c2c1d)", yt:"awV8pguJ-Lg" },
+      { name:"Kamar Up Kamar Down",artist:"Neelkamal Singh ft. Shrishti Uttrakhandi", grad:"linear-gradient(140deg,#d9954f,#6b3f1d)", yt:"j2hEL1Knib8" },
+      { name:"Lal Ghaghra",        artist:"Pawan Singh, Shilpi Raj ft. Namrita Malla", grad:"linear-gradient(140deg,#c9503e,#5c1f12)", yt:"qZId59qml_4" },
+      { name:"Aayi Nai",           artist:"Pawan Singh, Simran Chaudhary, Divya Kumar · Stree 2", grad:"linear-gradient(140deg,#b06a4f,#551d1d)", yt:"nFgsBxw-zWQ" },
+      { name:"Gajab Dole",         artist:"Khesari Lal Yadav", grad:"linear-gradient(140deg,#c98a3e,#5c3a12)", yt:"Gb4Rqzd-Ukg" },
+      { name:"Gail Jabse Mil Ke",  artist:"Khesari Lal Yadav & Swati Pandey", grad:"linear-gradient(140deg,#d9663f,#6b1f12)", yt:"U2fF3ZBP-Zs" },
+      { name:"Rangbaaz",           artist:"Khesari Lal Yadav, Shilpi Raj & Priyanka Rai", grad:"linear-gradient(140deg,#e0a04f,#6b4a12)", yt:"0WFx6v8tvFg" },
+      { name:"Dil Leke Bhag Jayibe", artist:"Pawan Singh & Shivani Singh", grad:"linear-gradient(140deg,#cc7a3a,#5c2a12)", yt:"zN36QdCzKZI" },
+      { name:"Bhatar Khatir Ruselu", artist:"Pawan Singh & Shrishti Bharti", grad:"linear-gradient(140deg,#c9603e,#5c2412)", yt:"53jtXo9UsUY" },
+      { name:"Raja Rangbaaz",      artist:"Pawan Singh", grad:"linear-gradient(140deg,#d97a4f,#6b2e1d)", yt:"eFYPR3I_HTk" },
+      { name:"Piya Chhod Dihin Na", artist:"Pawan Singh & Aastha Singh", grad:"linear-gradient(140deg,#cc8a4f,#5c3a1d)", yt:"H9z7upd8jf4" },
+      { name:"Babuaan",            artist:"Pawan Singh, Shilpi Raj & Chandani Singh", grad:"linear-gradient(140deg,#d9884f,#6b381d)", yt:"B2Tn7sF4Jag" },
+      { name:"Sherwani",           artist:"Arvind Akela Kallu, Shilpi Raj ft. Sapna Chauhan", grad:"linear-gradient(140deg,#c9744f,#5c2c1d)", yt:"PHjmKXAQ6ms" },
+      { name:"Jiyra Ke Jari Raha", artist:"Neelkamal Singh, Shilpi Raj ft. Shrishti Uttarakhandi", grad:"linear-gradient(140deg,#d9954f,#6b3f1d)", yt:"6JJUmH5eChw" },
+      { name:"Chand Sa Chehra",    artist:"Neelkamal Singh", grad:"linear-gradient(140deg,#c9503e,#5c1f12)", yt:"fPMmbLM1DPs" },
+      { name:"Lut Gayani Pyaar Mai", artist:"Neelkamal Singh ft. Shweta Mahara", grad:"linear-gradient(140deg,#b06a4f,#551d1d)", yt:"4bCHuyehZoE" },
+      { name:"Mal Nikal Gail Jaali", artist:"Neelkamal Singh", grad:"linear-gradient(140deg,#c98a3e,#5c3a12)", yt:"hWp1MXmH25E" },
+    ],
+    "Nepali Songs": [
+      { name:"Jhyal Bata",         artist:"Sushant KC", grad:"linear-gradient(140deg,#4f6ab0,#1d2455)", yt:"6-a_wfFF_Xg" },
+      { name:"Bardali",            artist:"Sushant KC ft. Indrakala Rai", grad:"linear-gradient(140deg,#4f9ea0,#1d4f50)", yt:"HAcLoqZO-Z0" },
+      { name:"Pahuna",             artist:"Sushant KC", grad:"linear-gradient(140deg,#6a4fb0,#28185a)", yt:"Po6u6iT4YnU" },
+      { name:"Sarangi",            artist:"Sushant KC", grad:"linear-gradient(140deg,#4f8fb0,#1d3a55)", yt:"Sh8ZYHnb86c" },
+      { name:"Kaha Pugey Ma",      artist:"The Elements", grad:"linear-gradient(140deg,#4faa5e,#1d5528)", yt:"7IVsJzqrUpk" },
+      { name:"Tesaile Hidey Ma",   artist:"The Elements", grad:"linear-gradient(140deg,#5e9e4f,#2a5533)", yt:"O53HANUi7wc" },
+      { name:"Timi Nai Hau",       artist:"Sabin Rai & The Elektrix", grad:"linear-gradient(140deg,#b04f9e,#55123f)", yt:"L6aC_lKIajY" },
+      { name:"Samjhanchu",         artist:"Sabin Rai & The Pharaoh", grad:"linear-gradient(140deg,#9e4fb0,#3a1d55)", yt:"PIsrTQODsCg" },
+      { name:"Yatra",              artist:"VTEN", grad:"linear-gradient(140deg,#b0704f,#552a1d)", yt:"7RN8gYxHW54" },
+      { name:"Haalkhabar",         artist:"VTEN", grad:"linear-gradient(140deg,#b04f6a,#551d33)", yt:"kzWAEGIvGiQ" },
+      { name:"2014",               artist:"VTEN", grad:"linear-gradient(140deg,#4f9e6a,#1d5533)", yt:"zJEt5OC6LTU" },
+      { name:"Hawa Jastai",        artist:"John Chamling Rai", grad:"linear-gradient(140deg,#4f8f9e,#1d454f)", yt:"K_XcqhPtmzo" },
+    ],
+  };
+
+  const tabsEl = document.getElementById('tabs');
+  const listEl = document.getElementById('playlist');
+  let activeCategory = "Hindi Songs";
+  let songs = categories[activeCategory];
+  let current = 0, playing = false, progTimer;
+
+  Object.keys(categories).forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (cat === activeCategory ? ' active' : '');
+    btn.textContent = cat;
+    btn.addEventListener('click', () => switchCategory(cat));
+    tabsEl.appendChild(btn);
+  });
+
+  let lastCategoryAt = 0;
+  function switchCategory(cat){
+    const now = Date.now();
+    if(now - lastCategoryAt < 250) return;
+    lastCategoryAt = now;
+    activeCategory = cat;
+    songs = categories[cat];
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent === cat));
+    renderSongList();
+    loadSong(0, true);
+  }
+
+  function renderSongList(){
+    listEl.innerHTML = '';
+    songs.forEach((s,i)=>{
+      const item = document.createElement('div');
+      item.className = 'song-item' + (i===0 ? ' active' : '');
+      item.dataset.index = i;
+      item.innerHTML = `
+        <div class="song-thumb" style="background:${s.grad}"></div>
+        <div class="song-info">
+          <div class="n">${s.name}</div>
+          <div class="a">${s.artist}</div>
+        </div>
+        <div class="eq"><span></span><span></span><span></span></div>
+      `;
+      item.addEventListener('click', ()=> loadSong(i, true));
+      listEl.appendChild(item);
+    });
+  }
+  renderSongList();
+
+  function formatTime(sec){
+    if(!isFinite(sec) || sec < 0) sec = 0;
+    const m = Math.floor(sec/60);
+    const s = Math.floor(sec%60).toString().padStart(2,'0');
+    return `${m}:${s}`;
+  }
+
+  // ---- hardware-accelerated seek bar update (transform, not width/left) ----
+  function setSeekPct(pct){
+    pct = Math.max(0, Math.min(1, pct));
+    const wrap = document.getElementById('seekWrap');
+    const w = wrap.getBoundingClientRect().width;
+    const fill = document.getElementById('seekFill');
+    const handle = document.getElementById('seekHandle');
+    fill.style.transform = `scaleX(${pct})`;
+    handle.style.transform = `translate3d(${pct*w}px,-50%,0)`;
+  }
+
+  // ---- local audio file support (for uploaded/hosted mp3s alongside YouTube tracks) ----
+  let sourceMode = 'yt'; // 'yt' or 'local'
+  let muted = false;
+  const localAudioEl = document.getElementById('localAudio');
+  localAudioEl.addEventListener('ended', ()=>{ if(sourceMode === 'local'){ nextTrack(); } });
+  localAudioEl.addEventListener('timeupdate', ()=>{
+    if(sourceMode === 'local'){ updateSeekUI(localAudioEl.currentTime, localAudioEl.duration || 0); }
+  });
+
+  // ---- YouTube IFrame Player API (official, legal embed — plays the real song) ----
+  let ytPlayer = null, ytReady = false, pendingLoad = null, pendingAutoplay = false;
+  const tag = document.createElement('script');
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+
+  window.onYouTubeIframeAPIReady = function(){
+    ytPlayer = new YT.Player('ytPlayer', {
+      height: '1', width: '1',
+      playerVars: { autoplay: 0, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1 },
+      events: {
+        onReady: ()=>{
+          ytReady = true;
+          document.getElementById('playBtn').classList.remove('loading');
+          ytPlayer.unMute();
+          ytPlayer.setVolume(Number(document.getElementById('volSlider').value));
+          if(pendingLoad){
+            if(pendingAutoplay){ ytPlayer.loadVideoById(pendingLoad); }
+            else { ytPlayer.cueVideoById(pendingLoad); }
+            pendingLoad = null;
+          }
+          if(playing){ setPlaying(true); }   // user already tapped play before player was ready
+        },
+        onStateChange: (e)=>{
+          if(e.data === YT.PlayerState.ENDED){ nextTrack(); }
+        }
+      }
+    });
+  };
+
+  let lastLoadAt = 0;
+  function loadSong(i, autoplay){
+    const now = Date.now();
+    if(now - lastLoadAt < 250) return;   // debounce rapid clicks
+    lastLoadAt = now;
+
+    const s = songs[i];
+    if(!s.yt && !s.src){
+      alert(`"${s.name}" ke liye abhi YouTube video ID add nahi hui hai. Song list mein yt:"" ki jagah video ID paste karo.`);
+      return;
+    }
+
+    // stop whichever source was previously playing
+    if(sourceMode === 'yt' && ytReady){ ytPlayer.pauseVideo(); }
+    if(sourceMode === 'local'){ localAudioEl.pause(); }
+
+    current = i;
+    const metaEl = document.querySelector('.meta');
+    const coverEl = document.getElementById('cover');
+    metaEl.classList.add('fading');
+    coverEl.classList.add('pulse');
+    setTimeout(()=>{
+      document.getElementById('pname').textContent = s.name;
+      document.getElementById('partist').textContent = s.artist;
+      coverEl.style.background = s.grad;
+      metaEl.classList.remove('fading');
+    }, 150);
+    setTimeout(()=> coverEl.classList.remove('pulse'), 300);
+    document.querySelectorAll('.song-item').forEach(el => el.classList.remove('active'));
+    const el = document.querySelector(`.song-item[data-index="${i}"]`);
+    if(el) el.classList.add('active');
+    document.getElementById('curTime').textContent = '0:00';
+    document.getElementById('durTime').textContent = '0:00';
+    setSeekPct(0);
+
+    if(s.src){
+      sourceMode = 'local';
+      localAudioEl.src = s.src;
+      localAudioEl.currentTime = 0;
+      localAudioEl.volume = Number(document.getElementById('volSlider').value) / 100;
+      localAudioEl.muted = muted;
+    } else {
+      sourceMode = 'yt';
+      if(ytReady){
+        if(autoplay){ ytPlayer.loadVideoById(s.yt); }
+        else { ytPlayer.cueVideoById(s.yt); }
+      } else {
+        pendingLoad = s.yt;
+        pendingAutoplay = autoplay;
+      }
+    }
+    setPlaying(autoplay);
+  }
+
+  function updateSeekUI(cur, dur){
+    document.getElementById('curTime').textContent = formatTime(cur);
+    document.getElementById('durTime').textContent = formatTime(dur);
+    setSeekPct(dur > 0 ? cur/dur : 0);
+  }
+
+  function setPlaying(state){
+    playing = state;
+    document.getElementById('playBtn').textContent = playing ? '⏸' : '▶';
+
+    if(sourceMode === 'local'){
+      if(playing){ localAudioEl.play().catch(()=>{}); }
+      else { localAudioEl.pause(); }
+      return;
+    }
+
+    if(!ytReady) return;
+    if(playing){
+      ytPlayer.playVideo();
+      if(!muted){ ytPlayer.unMute(); ytPlayer.setVolume(Number(document.getElementById('volSlider').value)); }
+      if(progTimer) clearInterval(progTimer);
+      progTimer = setInterval(()=>{
+        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+        const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+        updateSeekUI(cur, dur);
+      }, 300);
+    } else {
+      ytPlayer.pauseVideo();
+      if(progTimer) clearInterval(progTimer);
+    }
+  }
+
+  function nextTrack(){
+    const wasPlaying = playing;
+    loadSong((current+1) % songs.length, wasPlaying);
+  }
+  function prevTrack(){
+    const wasPlaying = playing;
+    loadSong((current-1+songs.length) % songs.length, wasPlaying);
+  }
+
+  document.getElementById('playBtn').addEventListener('click', ()=> setPlaying(!playing));
+  document.getElementById('nextBtn').addEventListener('click', nextTrack);
+  document.getElementById('prevBtn').addEventListener('click', prevTrack);
+
+  // live clock
+  let clockColonOn = true;
+  function updateClock(){
+    const d = new Date();
+    let h = d.getHours(), m = d.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    clockColonOn = !clockColonOn;
+    const sep = clockColonOn ? ':' : ' ';
+    document.getElementById('clock').textContent =
+      `${h}${sep}${m.toString().padStart(2,'0')} ${ampm}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  loadSong(0, false);
+
+  // ---- playlist panel toggle ----
+  const playlistPanel = document.getElementById('playlistPanel');
+  const playlistOverlay = document.getElementById('playlistOverlay');
+
+  function openPlaylist(){
+    playlistPanel.classList.add('open');
+    playlistOverlay.classList.add('open');
+  }
+  function closePlaylist(){
+    playlistPanel.classList.remove('open');
+    playlistOverlay.classList.remove('open');
+  }
+
+  document.getElementById('playlistToggle').addEventListener('click', openPlaylist);
+  document.getElementById('playlistClose').addEventListener('click', closePlaylist);
+  playlistOverlay.addEventListener('click', closePlaylist);
+
+  // ---- bottom navigation ----
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+      if(item.dataset.nav === 'playlist'){ openPlaylist(); }
+    });
+  });
+
+  // ---- mute/unmute ----
+  const muteBtn = document.getElementById('muteBtn');
+  const volIcon = document.getElementById('volIcon');
+  const iconLoud = '<path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16.5 12a4.5 4.5 0 0 0-2.5-4.03v8.06A4.5 4.5 0 0 0 16.5 12z"/><path d="M19 12a7 7 0 0 0-4-6.3v1.9a5.5 5.5 0 0 1 0 8.8v1.9A7 7 0 0 0 19 12z"/>';
+  const iconMute = '<path d="M4 9v6h4l5 5V4L8 9H4z"/><line x1="16" y1="9" x2="21" y2="14" stroke="currentColor" stroke-width="1.6"/><line x1="21" y1="9" x2="16" y2="14" stroke="currentColor" stroke-width="1.6"/>';
+
+  muteBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    muted = !muted;
+    if(sourceMode === 'local'){
+      localAudioEl.muted = muted;
+    } else if(ytReady){
+      if(muted){ ytPlayer.mute(); } else { ytPlayer.unMute(); }
+    }
+    volIcon.innerHTML = muted ? iconMute : iconLoud;
+  });
+
+  // ---- volume popover: hover/tap the mute icon to reveal the slider ----
+  const volPopoverWrap = document.getElementById('volPopoverWrap');
+  const volPopover = document.getElementById('volPopover');
+  let volCloseTimer;
+  function openVolPopover(){ clearTimeout(volCloseTimer); volPopover.classList.add('open'); }
+  function scheduleCloseVolPopover(){ volCloseTimer = setTimeout(()=> volPopover.classList.remove('open'), 350); }
+  volPopoverWrap.addEventListener('mouseenter', openVolPopover);
+  volPopoverWrap.addEventListener('mouseleave', scheduleCloseVolPopover);
+  muteBtn.addEventListener('touchstart', (e)=>{ e.stopPropagation(); openVolPopover(); }, {passive:true});
+  document.addEventListener('click', (e)=>{
+    if(!volPopoverWrap.contains(e.target)){ volPopover.classList.remove('open'); }
+  });
+
+  // ---- volume slider (0-100) ----
+  const volSlider = document.getElementById('volSlider');
+  volSlider.addEventListener('input', ()=>{
+    const v = Number(volSlider.value);
+    localAudioEl.volume = v / 100;
+    if(ytReady){ ytPlayer.setVolume(v); }
+    if(v === 0 && !muted){
+      muted = true; volIcon.innerHTML = iconMute;
+      if(sourceMode === 'local'){ localAudioEl.muted = true; }
+    } else if(v > 0 && muted){
+      muted = false; volIcon.innerHTML = iconLoud;
+      if(sourceMode === 'local'){ localAudioEl.muted = false; }
+      else if(ytReady){ ytPlayer.unMute(); }
+    }
+  });
+
+  // ---- fullscreen toggle ----
+  document.getElementById('fsBtn').addEventListener('click', ()=>{
+    if(!document.fullscreenElement){
+      document.documentElement.requestFullscreen().catch(()=>{});
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // ---- support us ----
+  document.getElementById('supportBtn').addEventListener('click', ()=>{
+    alert('Is project ko zinda rakhne ke liye support karo 💛 (yahan apna payment/UPI link daal sakte ho)');
+  });
+
+
+  // ---- seek bar: click or drag to jump anywhere in the song ----
+  const seekWrap = document.getElementById('seekWrap');
+  let seeking = false;
+
+  function seekFromEvent(e){
+    const rect = seekWrap.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    let pct = (clientX - rect.left) / rect.width;
+    pct = Math.max(0, Math.min(1, pct));
+    setSeekPct(pct);
+
+    if(sourceMode === 'local'){
+      const dur = localAudioEl.duration || 0;
+      if(dur > 0){ localAudioEl.currentTime = pct * dur; }
+      return;
+    }
+
+    if(!ytReady || !ytPlayer.getDuration) return;
+    const dur = ytPlayer.getDuration();
+    if(dur > 0){ ytPlayer.seekTo(pct * dur, true); }
+  }
+
+  seekWrap.addEventListener('mousedown', (e)=>{ seeking = true; seekFromEvent(e); });
+  window.addEventListener('mousemove', (e)=>{ if(seeking) seekFromEvent(e); });
+  window.addEventListener('mouseup', ()=>{ seeking = false; });
+
+  seekWrap.addEventListener('touchstart', (e)=>{ seeking = true; seekFromEvent(e); }, {passive:true});
+  window.addEventListener('touchmove', (e)=>{ if(seeking) seekFromEvent(e); }, {passive:true});
+  window.addEventListener('touchend', ()=>{ seeking = false; });
+</script>
+
+</body>
+</html>
